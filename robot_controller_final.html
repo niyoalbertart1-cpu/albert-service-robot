@@ -1,0 +1,250 @@
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+.app{padding:1.5rem 1rem;max-width:380px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+.card{background:var(--color-background-primary);border:1px solid var(--color-border-tertiary);border-radius:16px;padding:14px 18px}
+.header{display:flex;align-items:center;gap:12px}
+.dot{width:10px;height:10px;border-radius:50%;background:#B4B2A9;flex-shrink:0;transition:background .3s}
+.dot.on{background:#639922}
+.dot.busy{background:#EF9F27;animation:blink .6s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.15}}
+.hdr-text{flex:1}
+.hdr-title{font-size:15px;font-weight:500;color:var(--color-text-primary)}
+.hdr-sub{font-size:12px;color:var(--color-text-tertiary);margin-top:1px}
+.btn-conn{font-size:13px;padding:8px 18px;border-radius:50px;border:1px solid var(--color-border-secondary);background:var(--color-background-primary);color:var(--color-text-primary);cursor:pointer;display:flex;align-items:center;gap:6px;white-space:nowrap;font-weight:500;transition:background .15s}
+.btn-conn:hover{background:var(--color-background-secondary)}
+.btn-conn.disc{color:#791F1F;border-color:#F09595}
+.pill-row{display:flex;gap:8px;flex-wrap:wrap}
+.pill{font-size:13px;padding:6px 16px;border-radius:50px;border:1px solid var(--color-border-secondary);color:var(--color-text-secondary);background:var(--color-background-primary);cursor:pointer;transition:background .12s,color .12s,border-color .12s}
+.pill:hover{background:var(--color-background-secondary)}
+.pill.on{background:#E6F1FB;color:#0C447C;border-color:#85B7EB;font-weight:500}
+.custom-row{display:flex;flex-direction:column;gap:6px;padding-top:2px}
+.inp-row{display:flex;align-items:center;gap:8px}
+.inp-lbl{font-size:12px;color:var(--color-text-secondary);width:82px;flex-shrink:0}
+.inp-row input{font-size:12px;font-family:var(--font-mono);flex:1;padding:5px 9px;border-radius:8px;border:1px solid var(--color-border-secondary);background:var(--color-background-secondary);color:var(--color-text-primary)}
+.dpad-card{display:flex;flex-direction:column;align-items:center;gap:14px;padding:20px 18px}
+.dpad{display:grid;grid-template-columns:repeat(3,96px);grid-template-rows:repeat(3,96px);gap:10px}
+.cb{width:96px;height:96px;border-radius:20px;border:1.5px solid var(--color-border-secondary);background:var(--color-background-secondary);color:var(--color-text-primary);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;transition:background .08s,transform .1s,border-color .08s;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+.cb i{font-size:30px;pointer-events:none}
+.cb-lbl{font-size:10px;font-weight:500;letter-spacing:.06em;color:var(--color-text-secondary);pointer-events:none}
+.cb:hover{background:var(--color-background-tertiary);border-color:var(--color-border-primary)}
+.cb.pressed{background:#E6F1FB;border-color:#378ADD;transform:scale(.9)}
+.cb.pressed i,.cb.pressed .cb-lbl{color:#185FA5}
+.cb.stop{background:#FAECE7;border-color:#F0997B}
+.cb.stop i{color:#D85A30}
+.cb.stop .cb-lbl{color:#D85A30}
+.cb.stop:hover{background:#F5C4B3}
+.cb.stop.pressed{background:#F5C4B3;border-color:#993C1D;transform:scale(.9)}
+.cb.stop.pressed i,.cb.stop.pressed .cb-lbl{color:#993C1D}
+.cb.off{opacity:.3;cursor:not-allowed;pointer-events:none}
+.ghost{width:96px;height:96px;visibility:hidden}
+.kbd-hint{font-size:11px;color:var(--color-text-tertiary);text-align:center}
+.stats-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:var(--color-background-secondary);border-radius:10px;padding:10px 8px;text-align:center}
+.stat-val{font-size:20px;font-weight:500;color:var(--color-text-primary)}
+.stat-lbl{font-size:10px;color:var(--color-text-tertiary);margin-top:3px}
+.log-card{display:flex;flex-direction:column;gap:6px}
+.log-lbl{font-size:11px;color:var(--color-text-tertiary);letter-spacing:.05em}
+.log-body{font-family:var(--font-mono);font-size:11px;max-height:70px;overflow-y:auto;display:flex;flex-direction:column;gap:1px}
+.l-ok{color:#3B6D11}.l-err{color:#A32D2D}.l-info{color:#185FA5}.l-def{color:var(--color-text-secondary)}
+</style>
+
+<div class="app">
+  <h2 class="sr-only">Bluetooth Robot Controller — HC-05 / HC-06</h2>
+
+  <div class="card header">
+    <div class="dot" id="dot"></div>
+    <div class="hdr-text">
+      <div class="hdr-title" id="hdr-title">Not connected</div>
+      <div class="hdr-sub" id="hdr-sub">Select module below, then connect</div>
+    </div>
+    <button class="btn-conn" id="btn-conn" onclick="toggleConnect()">
+      <i class="ti ti-bluetooth" aria-hidden="true"></i> Connect
+    </button>
+  </div>
+
+  <div class="card" style="display:flex;flex-direction:column;gap:10px">
+    <div class="pill-row">
+      <button class="pill on" id="pill-hc05" onclick="selectMod('hc05')">HC-05</button>
+      <button class="pill" id="pill-hc06" onclick="selectMod('hc06')">HC-06</button>
+      <button class="pill" id="pill-custom" onclick="selectMod('custom')">Custom UUID</button>
+    </div>
+    <div id="custom-block" style="display:none" class="custom-row">
+      <div class="inp-row"><span class="inp-lbl">Service UUID</span><input id="inp-svc" value="0000ffe0-0000-1000-8000-00805f9b34fb"/></div>
+      <div class="inp-row"><span class="inp-lbl">Char UUID</span><input id="inp-chr" value="0000ffe1-0000-1000-8000-00805f9b34fb"/></div>
+    </div>
+  </div>
+
+  <div class="card dpad-card">
+    <div class="dpad">
+      <div class="ghost"></div>
+      <button class="cb off" id="cb-F" aria-label="Forward">
+        <i class="ti ti-arrow-up" aria-hidden="true"></i>
+        <span class="cb-lbl">FORWARD</span>
+      </button>
+      <div class="ghost"></div>
+      <button class="cb off" id="cb-L" aria-label="Left">
+        <i class="ti ti-arrow-left" aria-hidden="true"></i>
+        <span class="cb-lbl">LEFT</span>
+      </button>
+      <button class="cb stop off" id="cb-S" aria-label="Stop">
+        <i class="ti ti-player-stop" aria-hidden="true"></i>
+        <span class="cb-lbl">STOP</span>
+      </button>
+      <button class="cb off" id="cb-R" aria-label="Right">
+        <i class="ti ti-arrow-right" aria-hidden="true"></i>
+        <span class="cb-lbl">RIGHT</span>
+      </button>
+      <div class="ghost"></div>
+      <button class="cb off" id="cb-B" aria-label="Backward">
+        <i class="ti ti-arrow-down" aria-hidden="true"></i>
+        <span class="cb-lbl">BACKWARD</span>
+      </button>
+      <div class="ghost"></div>
+    </div>
+    <p class="kbd-hint"><i class="ti ti-keyboard" style="font-size:13px;vertical-align:-2px;margin-right:4px" aria-hidden="true"></i>W A S D or arrow keys — Space to stop</p>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat"><div class="stat-val" id="st-sent">0</div><div class="stat-lbl">Sent</div></div>
+    <div class="stat"><div class="stat-val" id="st-last">—</div><div class="stat-lbl">Last cmd</div></div>
+    <div class="stat"><div class="stat-val" id="st-status">OFF</div><div class="stat-lbl">Status</div></div>
+  </div>
+
+  <div class="card log-card">
+    <div class="log-lbl">ACTIVITY LOG</div>
+    <div class="log-body" id="log-body">
+      <span class="l-info">Select HC-05 or HC-06 and press Connect.</span>
+    </div>
+  </div>
+</div>
+
+<script>
+const MODS={
+  hc05:{svc:'0000ffe0-0000-1000-8000-00805f9b34fb',chr:'0000ffe1-0000-1000-8000-00805f9b34fb'},
+  hc06:{svc:'0000ffe0-0000-1000-8000-00805f9b34fb',chr:'0000ffe1-0000-1000-8000-00805f9b34fb'}
+};
+const CMDS={F:'F',B:'B',L:'L',R:'R',S:'S'};
+const LBLS={F:'Forward',B:'Backward',L:'Left',R:'Right',S:'Stop'};
+let selMod='hc05',device=null,char=null,sentCount=0;
+
+function selectMod(m){
+  selMod=m;
+  ['hc05','hc06','custom'].forEach(k=>document.getElementById('pill-'+k).classList.toggle('on',k===m));
+  document.getElementById('custom-block').style.display=m==='custom'?'flex':'none';
+}
+
+function getUUIDs(){
+  if(selMod==='custom')return{svc:document.getElementById('inp-svc').value.trim(),chr:document.getElementById('inp-chr').value.trim()};
+  return MODS[selMod]||MODS.hc05;
+}
+
+function log(msg,type='def'){
+  const b=document.getElementById('log-body');
+  const d=document.createElement('span');
+  d.className='l-'+type;
+  d.textContent='['+new Date().toLocaleTimeString()+'] '+msg;
+  b.appendChild(d);b.scrollTop=b.scrollHeight;
+  if(b.children.length>40)b.removeChild(b.firstChild);
+}
+
+function setStatus(title,sub,state){
+  document.getElementById('hdr-title').textContent=title;
+  document.getElementById('hdr-sub').textContent=sub;
+  document.getElementById('dot').className='dot'+(state?' '+state:'');
+  document.getElementById('st-status').textContent=state==='on'?'ON':'OFF';
+}
+
+function enableDpad(on){
+  ['F','B','L','R','S'].forEach(k=>document.getElementById('cb-'+k).classList.toggle('off',!on));
+}
+
+async function toggleConnect(){
+  if(device&&device.gatt.connected){device.gatt.disconnect();return;}
+  const uuids=getUUIDs();
+  const ml=selMod==='custom'?'Custom':selMod.toUpperCase();
+  try{
+    setStatus('Searching for '+ml+'...','Scanning nearby devices...','busy');
+    log('Searching for '+ml+' device...','info');
+    device=await navigator.bluetooth.requestDevice({
+      filters:[{name:'HC-05'},{name:'HC-06'},{namePrefix:'HC'},{namePrefix:'hc'}],
+      optionalServices:[uuids.svc]
+    }).catch(()=>navigator.bluetooth.requestDevice({
+      acceptAllDevices:true,
+      optionalServices:[uuids.svc]
+    }));
+    device.addEventListener('gattserverdisconnected',onDisc);
+    log('Connecting to '+device.name+'...','info');
+    const srv=await device.gatt.connect();
+    const svc=await srv.getPrimaryService(uuids.svc);
+    char=await svc.getCharacteristic(uuids.chr);
+    setStatus(device.name||ml,'Connected — ready to drive','on');
+    const btn=document.getElementById('btn-conn');
+    btn.innerHTML='<i class="ti ti-bluetooth-off" aria-hidden="true"></i> Disconnect';
+    btn.classList.add('disc');
+    enableDpad(true);
+    log('Connected to '+device.name,'ok');
+  }catch(e){
+    setStatus('Not connected','Select module and try again','');
+    log('Error: '+e.message,'err');
+  }
+}
+
+function onDisc(){
+  setStatus('Disconnected','Connection lost','');
+  const btn=document.getElementById('btn-conn');
+  btn.innerHTML='<i class="ti ti-bluetooth" aria-hidden="true"></i> Connect';
+  btn.classList.remove('disc');
+  enableDpad(false);
+  char=null;
+  log('Connection lost','err');
+}
+
+async function sendCmd(k){
+  if(!char)return;
+  try{
+    await char.writeValue(new TextEncoder().encode(CMDS[k]));
+    sentCount++;
+    document.getElementById('st-sent').textContent=sentCount;
+    document.getElementById('st-last').textContent=LBLS[k];
+    log('Sent: '+LBLS[k]+' → "'+CMDS[k]+'"','ok');
+  }catch(e){
+    log('Send failed: '+e.message,'err');
+  }
+}
+
+['F','B','L','R','S'].forEach(k=>{
+  const btn=document.getElementById('cb-'+k);
+  const press=()=>{btn.classList.add('pressed');sendCmd(k);};
+  const release=()=>btn.classList.remove('pressed');
+  btn.addEventListener('mousedown',press);
+  btn.addEventListener('mouseup',release);
+  btn.addEventListener('mouseleave',release);
+  btn.addEventListener('touchstart',e=>{e.preventDefault();press();},{passive:false});
+  btn.addEventListener('touchend',release);
+  btn.addEventListener('touchcancel',release);
+});
+
+const keyMap={w:'F',s:'B',a:'L',d:'R',' ':'S',ArrowUp:'F',ArrowDown:'B',ArrowLeft:'L',ArrowRight:'R'};
+const held={};
+document.addEventListener('keydown',e=>{
+  const k=keyMap[e.key];
+  if(!k||held[e.key])return;
+  held[e.key]=true;
+  document.getElementById('cb-'+k).classList.add('pressed');
+  sendCmd(k);
+  if([' ','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key))e.preventDefault();
+});
+document.addEventListener('keyup',e=>{
+  const k=keyMap[e.key];
+  if(!k)return;
+  held[e.key]=false;
+  document.getElementById('cb-'+k).classList.remove('pressed');
+});
+
+if(!navigator.bluetooth){
+  log('Web Bluetooth not supported. Please use Chrome or Edge.','err');
+  document.getElementById('btn-conn').disabled=true;
+  setStatus('Browser not supported','Use Chrome or Edge','');
+}
+</script>
